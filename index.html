@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Clientes con Firebase</title>
+    <title>Gestión de Clientes con Firebase Auth</title>
     <style>
         :root {
             --primary: #2563eb;
@@ -22,6 +22,19 @@
             color: #334155;
         }
         h1, h2 { color: #1e293b; }
+        
+        /* Contenedores de Estado de Autenticación */
+        #login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 70vh;
+        }
+        #app-screen {
+            display: none; /* Se activa tras el Login */
+        }
+
         .container {
             display: grid;
             grid-template-columns: 1fr 2fr;
@@ -37,9 +50,25 @@
             box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
             margin-bottom: 20px;
         }
-        .form-group {
-            margin-bottom: 15px;
+        .header-app {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
         }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-info img {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+        }
+        .form-group { margin-bottom: 15px; }
         label {
             display: block;
             margin-bottom: 5px;
@@ -66,9 +95,21 @@
         .btn-danger:hover { background: var(--danger-hover); }
         .btn-secondary { background: #64748b; color: white; }
         
-        .search-box {
-            margin-bottom: 15px;
+        /* Botón de Google */
+        .btn-google {
+            background: white;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1em;
+            padding: 12px 24px;
+            box-shadow: 0 2px 4px rgb(0 0 0 / 0.05);
         }
+        .btn-google:hover { background: #f8fafc; }
+
+        .search-box { margin-bottom: 15px; }
         table {
             width: 100%;
             border-collapse: collapse;
@@ -106,66 +147,89 @@
 </head>
 <body>
 
-    <h1>Sistema de Gestión de Clientes (SENA Project)</h1>
-    <hr style="border: 1px solid #e2e8f0; margin-bottom: 20px;">
+    <div id="login-screen" class="card" style="max-width: 500px; margin: 80px auto;">
+        <h2>SENA Project - Control de Clientes</h2>
+        <p style="color: #64748b; text-align: center; margin-bottom: 25px;">
+            Por favor, inicia sesión con tu cuenta institucional o personal para acceder a la base de datos general.
+        </p>
+        <button id="btn-login-google" class="btn-google">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_\"G\"_Logo.svg" alt="Google" style="width:20px;">
+            Iniciar sesión con Google
+        </button>
+    </div>
 
-    <div class="container">
-        <div>
-            <div class="card">
-                <h2 id="form-title">Añadir Cliente</h2>
-                <form id="client-form">
-                    <input type="hidden" id="client-id">
-                    <div class="form-group">
-                        <label for="name">Nombre Completo</label>
-                        <input type="text" id="name" required placeholder="Ej. Juan Pérez">
-                    </div>
-                    <div class="form-group">
-                        <label for="phone">Teléfono</label>
-                        <input type="tel" id="phone" required placeholder="Ej. +34 600 000 000">
-                    </div>
-                    <div class="form-group">
-                        <label for="email">Correo Electrónico</label>
-                        <input type="email" id="email" required placeholder="Ej. juan@correo.com">
-                    </div>
-                    <button type="submit" class="btn-primary" id="btn-submit">Guardar Cliente</button>
-                    <button type="button" class="btn-secondary" id="btn-cancel" style="display:none;">Cancelar</button>
-                </form>
-            </div>
-
-            <div class="card">
-                <h2>Historial de Eliminados</h2>
-                <p style="font-size: 0.85em; color: #64748b;">Registros en la nube excluidos de las búsquedas generales.</p>
-                <ul class="history-list" id="history-container">
-                    <li class="loading">Cargando historial...</li>
-                </ul>
+    <div id="app-screen">
+        <div class="header-app">
+            <h1>Sistema de Gestión de Clientes</h1>
+            <div class="user-info">
+                <img id="user-photo" src="" alt="Avatar">
+                <span id="user-name" style="font-weight: 500;"></span>
+                <button id="btn-logout" class="btn-secondary" style="padding: 6px 12px; font-size: 0.9em;">Cerrar Sesión</button>
             </div>
         </div>
+        <hr style="border: 1px solid #e2e8f0; margin-bottom: 20px;">
 
-        <div class="card">
-            <h2>Base de Datos General</h2>
-            <div class="search-box">
-                <input type="text" id="search" placeholder="🔍 Buscar por nombre, teléfono o email...">
+        <div class="container">
+            <div>
+                <div class="card">
+                    <h2 id="form-title">Añadir Cliente</h2>
+                    <form id="client-form">
+                        <input type="hidden" id="client-id">
+                        <div class="form-group">
+                            <label for="name">Nombre Completo</label>
+                            <input type="text" id="name" required placeholder="Ej. Juan Pérez">
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Teléfono</label>
+                            <input type="tel" id="phone" required placeholder="Ej. +34 600 000 000">
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Correo Electrónico</label>
+                            <input type="email" id="email" required placeholder="Ej. juan@correo.com">
+                        </div>
+                        <button type="submit" class="btn-primary" id="btn-submit">Guardar Cliente</button>
+                        <button type="button" class="btn-secondary" id="btn-cancel" style="display:none;">Cancelar</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Historial de Eliminados</h2>
+                    <p style="font-size: 0.85em; color: #64748b;">Registros en la nube excluidos de las búsquedas generales.</p>
+                    <ul class="history-list" id="history-container">
+                        <li class="loading">Cargando historial...</li>
+                    </ul>
+                </div>
             </div>
-            <div style="overflow-x: auto;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Nombre</th>
-                            <th>Teléfono</th>
-                            <th>Email</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="clients-table-body">
-                        <tr><td colspan="4" class="loading">Cargando clientes de Firestore...</td></tr>
-                    </tbody>
-                </table>
+
+            <div class="card">
+                <h2>Base de Datos General</h2>
+                <div class="search-box">
+                    <input type="text" id="search" placeholder="🔍 Buscar por nombre, teléfono o email...">
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Teléfono</th>
+                                <th>Email</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clients-table-body">
+                            <tr><td colspan="4" class="loading">Cargando clientes de Firestore...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { 
             getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, query, orderBy 
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -180,52 +244,99 @@
             appId: "1:496522377169:web:06f888cb880eaa3e3c92f0"
         };
 
-        // Inicializar Firebase y Cloud Firestore
+        // Inicializar servicios
         const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
         const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
 
-        // Referencias a colecciones
+        // Referencias a colecciones y variables reactivas
         const clientsCollection = collection(db, "clients");
         const historyCollection = collection(db, "history");
-
         let localClientsArray = [];
+        let unsubscribeClients = null;
+        let unsubscribeHistory = null;
 
-        // --- ESCUCHAR CLIENTES ACTIVOS EN TIEMPO REAL ---
-        onSnapshot(clientsCollection, (snapshot) => {
-            localClientsArray = [];
-            snapshot.forEach((doc) => {
-                localClientsArray.push({ id: doc.id, ...doc.data() });
-            });
-            renderClients();
-        });
+        // --- GESTIÓN DEL OBSERVADOR DE AUTENTICACIÓN ---
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // El usuario está logueado
+                document.getElementById("login-screen").style.display = "none";
+                document.getElementById("app-screen").style.display = "block";
+                
+                // Mostrar datos del perfil de Google
+                document.getElementById("user-name").innerText = user.displayName;
+                document.getElementById("user-photo").src = user.photoURL || "https://via.placeholder.com/35";
 
-        // --- ESCUCHAR HISTORIAL EN TIEMPO REAL (Más recientes primero) ---
-        const historyQuery = query(historyCollection, orderBy("deletedAtTimestamp", "desc"));
-        onSnapshot(historyQuery, (snapshot) => {
-            const container = document.getElementById("history-container");
-            container.innerHTML = "";
-            
-            if (snapshot.empty) {
-                container.innerHTML = `<li class="loading">Historial vacío</li>`;
-                return;
+                // Iniciar la escucha en tiempo real de la base de datos
+                initDatabaseListeners();
+            } else {
+                // El usuario no está logueado o cerró sesión
+                document.getElementById("login-screen").style.display = "flex";
+                document.getElementById("app-screen").style.display = "none";
+                
+                // Limpiar suscripciones activas para evitar fugas de memoria o errores de lectura
+                if (unsubscribeClients) unsubscribeClients();
+                if (unsubscribeHistory) unsubscribeHistory();
             }
-
-            snapshot.forEach((doc) => {
-                const item = doc.data();
-                const li = document.createElement("li");
-                li.className = "history-item";
-                li.innerHTML = `
-                    <strong>${item.name}</strong> (${item.phone} / ${item.email})<br>
-                    <span class="timestamp">Eliminado el: ${item.deletedAt}</span>
-                `;
-                container.appendChild(li);
-            });
-        }, (error) => {
-            // Nota: Si arroja error de índice en la consola del navegador, Firestore te proveerá un enlace para crearlo automáticamente
-            console.error("Error en historial:", error);
         });
 
-        // --- RENDERIZAR Y FILTRAR TABLA ---
+        // --- MANEJADORES DE LOGIN Y LOGOUT ---
+        document.getElementById("btn-login-google").addEventListener("click", async () => {
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (error) {
+                console.error("Error al autenticar con Google:", error);
+                alert("Hubo un error al intentar iniciar sesión.");
+            }
+        });
+
+        document.getElementById("btn-logout").addEventListener("click", async () => {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                console.error("Error al cerrar sesión:", error);
+            }
+        });
+
+        // --- SINCRONIZACIÓN CON FIRESTORE ---
+        function initDatabaseListeners() {
+            // Escuchar Clientes Activos
+            unsubscribeClients = onSnapshot(clientsCollection, (snapshot) => {
+                localClientsArray = [];
+                snapshot.forEach((doc) => {
+                    localClientsArray.push({ id: doc.id, ...doc.data() });
+                });
+                renderClients();
+            });
+
+            // Escuchar Historial (Orden descendente)
+            const historyQuery = query(historyCollection, orderBy("deletedAtTimestamp", "desc"));
+            unsubscribeHistory = onSnapshot(historyQuery, (snapshot) => {
+                const container = document.getElementById("history-container");
+                container.innerHTML = "";
+                
+                if (snapshot.empty) {
+                    container.innerHTML = `<li class="loading">Historial vacío</li>`;
+                    return;
+                }
+
+                snapshot.forEach((doc) => {
+                    const item = doc.data();
+                    const li = document.createElement("li");
+                    li.className = "history-item";
+                    li.innerHTML = `
+                        <strong>${item.name}</strong> (${item.phone} / ${item.email})<br>
+                        <span class="timestamp">Eliminado el: ${item.deletedAt}</span>
+                    `;
+                    container.appendChild(li);
+                });
+            }, (error) => {
+                console.error("Error en el historial:", error);
+            });
+        }
+
+        // --- RENDERIZADO Y OPERACIONES ---
         function renderClients() {
             const queryText = document.getElementById("search").value.toLowerCase();
             const tbody = document.getElementById("clients-table-body");
@@ -256,7 +367,6 @@
                 tbody.appendChild(tr);
             });
 
-            // Eventos de botones de la tabla
             document.querySelectorAll(".edit-btn").forEach(btn => {
                 btn.addEventListener("click", () => editClient(btn.dataset.id));
             });
@@ -267,7 +377,6 @@
 
         document.getElementById("search").addEventListener("input", renderClients);
 
-        // --- PROCESAR FORMULARIO (CREAR / EDITAR) ---
         const form = document.getElementById("client-form");
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -287,7 +396,7 @@
                 }
                 resetForm();
             } catch (error) {
-                alert("Error al guardar en Firestore. Revisa las reglas de seguridad.");
+                alert("Error de escritura en la base de datos.");
                 console.error(error);
             }
         });
@@ -306,15 +415,13 @@
             document.getElementById("btn-cancel").style.display = "inline-block";
         }
 
-        // --- ELIMINAR Y ENVIAR A LA COLECCIÓN 'HISTORY' ---
         async function deleteClient(id) {
-            if (!confirm("¿Eliminar este cliente? Pasará al historial en la nube.")) return;
+            if (!confirm("¿Eliminar este cliente? Pasará al historial.")) return;
 
             const client = localClientsArray.find(c => c.id === id);
             if (!client) return;
 
             try {
-                // Clonar a la colección de historial
                 await addDoc(historyCollection, {
                     name: client.name,
                     phone: client.phone,
@@ -323,7 +430,6 @@
                     deletedAtTimestamp: Date.now()
                 });
 
-                // Eliminar del documento activo
                 await deleteDoc(doc(db, "clients", id));
             } catch (error) {
                 console.error("Error al eliminar:", error);
