@@ -106,6 +106,7 @@
             font-size: 1.1em;
             padding: 12px 24px;
             box-shadow: 0 2px 4px rgb(0 0 0 / 0.05);
+            border-radius: 6px;
         }
         .btn-google:hover { background: #f8fafc; }
 
@@ -153,7 +154,7 @@
             Por favor, inicia sesión con tu cuenta institucional o personal para acceder a la base de datos general.
         </p>
         <button id="btn-login-google" class="btn-google">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_\"G\"_Logo.svg" alt="Google" style="width:20px;">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
             Iniciar sesión con Google
         </button>
     </div>
@@ -416,7 +417,7 @@
         }
 
         async function deleteClient(id) {
-            if (!confirm("¿Eliminar este cliente? Pasará al historial.")) return;
+            if (!confirm("¿Eliminar este cliente? Pasará al historial."));
 
             const client = localClientsArray.find(c => c.id === id);
             if (!client) return;
